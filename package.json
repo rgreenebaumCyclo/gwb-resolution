@@ -1,0 +1,12 @@
+{
+  "name": "gwb-resolution",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Not all images are made equal: interactive 100MP vs 40MP vs GoPro vs phone resolution comparison (GW Bridge)",
+  "scripts": {
+    "serve": "node tools/serve.js 3350",
+    "fetch": "node tools/fetch-faces.js",
+    "build": "node tools/build-tiers.js"
+  },
+  "devDependencies": { "sharp": "^0.34.0" }
+}

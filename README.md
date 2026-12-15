@@ -1,0 +1,85 @@
+# Not all images are made equal
+
+An interactive 360° street-level view of the **George Washington Bridge (upper level, I-95 into Manhattan)** captured by a
+Cyclomedia 100MP Cyclorama, built to show what resolution actually buys you.
+
+Pan and zoom anywhere in the scene, then compare the **same image** at four pixel budgets:
+
+| Tier | Equivalent pixels (360°) | Detail vs 100MP |
+|---|---|---|
+| Cyclomedia Cyclorama | 100 MP | 100 % |
+| 40MP survey camera | 40 MP | 63 % |
+| GoPro-class (5.3K video) | ~16 MP | 40 % |
+| Phone-class (4K video) | ~8 MP | 28 % |
+
+The page is a single static `docs/index.html` (no framework, no build step, no server). Host it on GitHub Pages, or embed it.
+
+## What to look at
+
+The **Look here** guide jumps to spots where resolution changes the answer:
+
+1. Overhead gantry sign, the orange *Clearance 13′-6″* tag (watch the digits on the phone tier)
+2. A roadside *No Trucks Right Lane* sign at mid-range
+3. Distant overhead exit signs far down the deck
+4. A far-away building: window and floor lines
+5. Bridge cable and steel: strand, bolt and surface detail
+6. Full-scene slider, 100MP vs phone
+
+Modes: **Explore** (one tier), **Compare** (draggable split between any two tiers), **All four** (synchronized 2×2).
+**Reading distance** (chart icon) turns pixels into feet: how far away can a sign of a given letter height still be read?
+**Raw pixels** (grid icon) switches off smoothing so individual source pixels are visible.
+
+Keys: drag / arrows pan · wheel / pinch / `+` `-` zoom · `1`-`4` pick tier (`Shift`+number = right side in Compare) · `E` `S` `Q` modes · `P` pixels · `F` fullscreen.
+
+## Publish on GitHub Pages
+
+1. Push this repo, then **Settings → Pages → Build from branch → `main` / `/docs`**.
+2. Your page is at `https://<user-or-org>.github.io/<repo>/`.
+
+## Embed
+
+```html
+<iframe src="https://<user-or-org>.github.io/<repo>/?ui=min"
+        style="width:100%;height:640px;border:0;border-radius:12px"
+        allow="fullscreen" loading="lazy"></iframe>
+```
+
+URL parameters (all optional):
+
+| Param | Values | Example |
+|---|---|---|
+| `mode` | `single` `split` `quad` | `?mode=quad` |
+| `a`, `b` | `t100` `t40` `tgo` `tph` (left / right tier) | `?mode=split&a=t100&b=tph` |
+| `yaw`, `pitch`, `fov` | compass heading °, tilt °, horizontal field of view ° | `?yaw=95.3&pitch=6.5&fov=18&mode=quad` |
+| `pix` | `1` shows raw pixels | `?pix=1` |
+| `ui` | `min` hides title, guide, readouts for a clean embed | `?ui=min` |
+
+Handy deep link, the clearance sign in all four tiers:
+`?mode=quad&yaw=95.3&pitch=6.5&fov=18`
+
+## How the comparison is built
+
+* **One capture.** Recording `W0BB55GQ` (Oct 2024) rendered through the Cyclomedia Panorama Rendering API as six 4096 px cube faces (90.5° each so edges overlap).
+* **Tiers.** The 100MP faces are Lanczos-downsampled by `sqrt(MP / 100)` and stored at their true smaller size (4096 → 2591 → 1638 → 1159 px per face). The viewer renders every tier at the same screen size, so zooming shows what each class of sensor never captured.
+* **Fair-to-generous to the lower tiers.** Only resolution changes. Real action cameras and phones also add noise, motion blur and heavier compression, and a forward camera sees only a slice of the scene. Pixel counts are scaled to equal 360° coverage.
+* **Renderer.** Custom WebGL2 cube-map viewer (`texture2DArray`, trilinear mipmaps). Magnification readout is in source pixels of the 100MP tier.
+
+Resolution threshold math (Reading distance): `distance = letter height / tan(pixels needed / pixels-per-degree)`, with ~35 px/° for the 100MP tier at the face centre.
+
+## Rebuilding the tiers
+
+```powershell
+npm install
+$env:CM_USER="..."; $env:CM_PASS="..."; $env:CM_API_KEY="..."
+node tools/fetch-faces.js W0BB55GQ     # -> src_faces/*.jpg  (git-ignored, licensed source imagery)
+node tools/build-tiers.js              # -> docs/img/{t100,t40,tgo,tph,prev}/*.webp
+node tools/serve.js 3350               # preview at http://127.0.0.1:3350
+```
+
+To use a different location, change the recording id and the `TARGETS` list (yaw / pitch / fov) in `docs/index.html`; `window.__cam()` in the browser console prints the current view for calibrating new targets.
+
+## Notes
+
+* **Weight:** about 17 MB of images in total; a ~0.6 MB preview shows immediately, then the tiers stream in. Desktop GPUs handle All-four mode easily (roughly 0.5–0.9 GB of texture memory); phones work but are best in Explore / Compare.
+* **Rights:** imagery is © Cyclomedia. Check the sharing policy before making the repo or Pages site public. Pages from a private repo needs a paid GitHub plan.
+* **Privacy:** licence plates (and one trailer ID) are blurred in the source faces by `tools/blur-plates.js` before the tiers are built; originals are kept locally in `src_faces/_orig` (git-ignored). Boxes are hand-placed for this recording, so re-check or redo them if you swap in a different location.

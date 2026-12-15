@@ -1,0 +1,4 @@
+node_modules/
+src_faces/
+.claude/
+*.log
