@@ -16,9 +16,14 @@ Pan and zoom anywhere in the scene, then compare the **same image** at four pixe
 
 The page is a single static `docs/index.html` (no framework, no build step, no server). Host it on GitHub Pages, or embed it.
 
+## Two scenes
+
+* **GW Bridge** (default): highway signs, distant panels, cables and steel.
+* **Church St · Oculus** (`?scene=nyc`): a pedestrian-safety scene at Church St and Fulton St, Lower Manhattan (recording `W0B16X7N`, Sep 2024): walk and don't-walk signals, crosswalk paint and cracks, a taxi's roof light and phone number, and a far intersection. Use the scene buttons under the title.
+
 ## What to look at
 
-The **Look here** guide jumps to spots where resolution changes the answer:
+The **Look here** guide jumps to spots where resolution changes the answer. GW Bridge:
 
 1. Overhead gantry sign, the orange *Clearance 13′-6″* tag (watch the digits at 8MP)
 2. A roadside *No Trucks Right Lane* sign at mid-range
@@ -26,6 +31,8 @@ The **Look here** guide jumps to spots where resolution changes the answer:
 4. A far-away building: window and floor lines
 5. Bridge cable and steel: strand, bolt and surface detail
 6. Full-scene slider, 100MP vs 8MP
+
+Church St · Oculus: the walk signal and one-way sign (all tiers still read it at ~55 ft), the don't-walk lamp's individual LEDs, cracks in the crosswalk paint, the taxi's roof number and phone number, the far intersection (~200 ft), and a full-scene slider.
 
 Modes: **Explore** (one tier), **Compare** (draggable split between any two tiers), **All four** (synchronized 2×2).
 **Reading distance** (chart icon) turns pixels into feet: how far away can a sign of a given letter height still be read?
@@ -75,6 +82,10 @@ npm install
 $env:CM_USER="..."; $env:CM_PASS="..."; $env:CM_API_KEY="..."
 node tools/fetch-faces.js W0BB55GQ     # -> src_faces/*.jpg  (git-ignored, licensed source imagery)
 node tools/build-tiers.js              # -> docs/img/{t100,t40,tgo,tph,prev}/*.webp
+# Church St scene:
+node tools/fetch-faces.js W0B16X7N src_faces_nyc
+node tools/blur-nyc.js
+node tools/build-tiers.js src_faces_nyc nyc   # -> docs/img/nyc/...
 node tools/serve.js 3350               # preview at http://127.0.0.1:3350
 ```
 
@@ -84,4 +95,5 @@ To use a different location, change the recording id and the `TARGETS` list (yaw
 
 * **Weight:** about 17 MB of images in total; a ~0.6 MB preview shows immediately, then the tiers stream in. Desktop GPUs handle All-four mode easily (roughly 0.5–0.9 GB of texture memory); phones work but are best in Explore / Compare.
 * **Rights:** imagery is © Cyclomedia. Check the sharing policy before making the repo or Pages site public. Pages from a private repo needs a paid GitHub plan.
-* **Privacy:** licence plates (and one trailer ID) are blurred in the source faces by `tools/blur-plates.js` before the tiers are built; originals are kept locally in `src_faces/_orig` (git-ignored). Boxes are hand-placed for this recording, so re-check or redo them if you swap in a different location.
+* **Privacy:** GW Bridge: licence plates (and one trailer ID) are blurred in the source faces by `tools/blur-plates.js` before the tiers are built. Church St: the Cyclomedia render already blurs most faces and plates; `tools/blur-nyc.js` blurs the faces and one plate sliver that were left visible. Originals stay local in `src_faces/_orig` and `src_faces_nyc/_orig` (git-ignored). Boxes are hand-placed for these recordings, so check or redo them if you swap in a different location. Very small, distant people were not individually checked.
+* **Distances and sign sizes** shown in callouts are estimates: ground objects from the camera height (about 7.3 ft on the Church St recording) and viewing angle, otherwise from apparent size. Sign sizes are assumed standard sizes.

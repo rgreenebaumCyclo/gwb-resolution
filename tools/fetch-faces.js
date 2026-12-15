@@ -5,7 +5,7 @@
 const https = require('https'), fs = require('fs'), path = require('path');
 const { CM_USER, CM_PASS, CM_API_KEY } = process.env;
 if (!CM_USER || !CM_PASS || !CM_API_KEY) { console.error('Set CM_USER, CM_PASS and CM_API_KEY'); process.exit(1); }
-const ID = process.argv[2] || 'W0BB55GQ', N = 4096, FOV = 90.5, OUT = path.join(__dirname, '..', 'src_faces');
+const ID = process.argv[2] || 'W0BB55GQ', N = 4096, FOV = 90.5, OUT = path.join(__dirname, '..', process.argv[3] || 'src_faces');
 const FACES = { f0:[0,0], f1:[90,0], f2:[180,0], f3:[270,0], up:[0,90], dn:[0,-90] };   // [yaw (compass), pitch]
 const auth = 'Basic ' + Buffer.from(CM_USER + ':' + CM_PASS).toString('base64');
 const get = p => new Promise((res, rej) => https.get({ host:'atlasapi.cyclomedia.com', path:p, headers:{ Authorization:auth }, timeout:60000 }, r => {

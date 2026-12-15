@@ -26,6 +26,10 @@ button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
 #brand .k{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:600}
 #brand h1{margin:4px 0 2px;font-size:clamp(22px,3.2vw,34px);line-height:1.05;font-weight:700;letter-spacing:-.02em}
 #brand p{margin:0;color:#cfd8e4;font-size:13px}
+#scenes{display:inline-flex;margin-top:10px;pointer-events:auto}
+#scenes button{font-size:12px;padding:6px 12px}
+.card .meta{display:block;margin-top:5px;font-size:11.5px;color:var(--accent);opacity:.9}
+body.split .card .meta,body.quad .card .meta{display:none}
 
 /* top-right controls */
 #top{position:fixed;right:16px;top:14px;display:flex;gap:8px;align-items:center}
@@ -134,7 +138,7 @@ body.ui-min #tourToggle,body.ui-min #brand,body.ui-min #tour,body.ui-min #hud,bo
   body.tour-open #tour{transform:none}
   body.tour-off #tour{display:flex}
   body:not(.tour-open) #tour{visibility:hidden}
-  #hint{top:150px}
+  #hint{top:222px}
   #cta{bottom:calc(92px + var(--safe))}
   #tour h3{display:none}
   .card{min-width:230px;flex:none}
@@ -172,9 +176,10 @@ body.ui-min #tourToggle,body.ui-min #brand,body.ui-min #tour,body.ui-min #hud,bo
 <div id="div" class="hide"><div class="h"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></div></div>
 
 <div id="brand">
-  <div class="k">Cyclomedia · Cyclorama 100MP</div>
+  <div class="k" id="bk">Cyclomedia · Cyclorama 100MP</div>
   <h1>Not all images<br>are made equal</h1>
-  <p>George Washington Bridge, upper level · I-95 into Manhattan · captured Oct 2024</p>
+  <p id="bsub">George Washington Bridge, upper level · I-95 into Manhattan · captured Oct 2024</p>
+  <div id="scenes" class="seg glass"><button data-s="gwb">GW Bridge</button><button data-s="nyc">Church St · Oculus</button></div>
 </div>
 
 <div id="top">
@@ -200,7 +205,7 @@ body.ui-min #tourToggle,body.ui-min #brand,body.ui-min #tour,body.ui-min #hud,bo
   <div class="sl"><label for="lh">Letter height</label><output id="lhO"></output><input id="lh" type="range" min="4" max="24" step="1" value="12"></div>
   <div class="sl"><label for="mp">Pixels needed across a letter</label><output id="mpO"></output><input id="mp" type="range" min="6" max="40" step="1" value="14"></div>
   <div id="rrows"></div>
-  <small>Highway guide-sign lettering is typically 10–20 in. Reading threshold is an assumption — raise it for machine-learning-grade OCR. Pure geometry; no blur, noise or motion modeled.</small>
+  <small><span id="lhNote">Highway guide-sign lettering is typically 10–20 in.</span> Reading threshold is an assumption — raise it for machine-learning-grade OCR. Pure geometry; no blur, noise or motion modeled.</small>
 </div>
 
 <button id="cta">See what resolution really means →</button>
@@ -224,8 +229,10 @@ body.ui-min #tourToggle,body.ui-min #brand,body.ui-min #tour,body.ui-min #hud,bo
       <li>Only <i>resolution</i> is changed. No noise, motion blur, lens softness or video compression is added, so real low-end captures would typically look worse than the lower tiers shown here.</li>
       <li><b>All tiers cover the full 360°.</b> 16MP and 8MP are roughly what 5.3K and 4K video frames contain, but those cameras spread their pixels over a narrow forward view, so aimed straight at one sign they would put more pixels on it than these 360° equivalents do (at the cost of seeing only a slice of the scene, so more passes are needed). This comparison is about pixel density across a full 360° capture, not a test of specific products.</li>
     </ul>
-    <p><b>Why it matters for AI:</b> detectors and OCR need a minimum number of pixels on the object. Detail that was never captured can't be recovered by a model later — higher resolution pushes the readable distance out and lets finer attributes (sign text, lane-marking condition, pavement cracking, asset tags) be extracted from the same pass.</p>
-    <p style="color:var(--faint);font-size:12px">Imagery © Cyclomedia. Source: Panorama Rendering API, recording W0BB55GQ. Tier pixel sizes: 4096 → 2591 → 1638 → 1159 px per cube face.</p>
+    <p><b>Distances and sign sizes.</b> Where a callout shows a distance, it is an estimate: for things on the ground it comes from the camera height (about 7.3 ft on the Church St recording) and the viewing angle, and otherwise from an object's apparent size. Sign sizes are assumed standard sizes, not measured.</p>
+    <p><b>Privacy.</b> Faces and licence plates in the Church St scene were already blurred by the Cyclomedia render. Faces and plates that remained visible were blurred again before the tiers were built, so a few blurred patches can look rougher than the rest.</p>
+    <p><b>Why it matters for AI:</b> detectors and OCR need a minimum number of pixels on the object. Detail that was never captured can't be recovered by a model later — higher resolution pushes the readable distance out and lets finer attributes (sign text, lane-marking condition, pavement cracking, asset tags) be extracted from the same pass. For pedestrian safety that means checking signal lamps, crosswalk paint and signage across a whole city from routine street-level capture, instead of sending crews to look.</p>
+    <p style="color:var(--faint);font-size:12px">Imagery © Cyclomedia. Source: Panorama Rendering API, recording <span id="rid">W0BB55GQ</span>. Tier pixel sizes: 4096 → 2591 → 1638 → 1159 px per cube face.</p>
   </div>
 </div>
 
@@ -234,7 +241,6 @@ body.ui-min #tourToggle,body.ui-min #brand,body.ui-min #tour,body.ui-min #hud,bo
 <script>
 'use strict';
 /* ---------------------------------------------------------------- config */
-const BASE = 'img/';
 const FACES = ['f0','f1','f2','f3','up','dn'];       // yaw 0/90/180/270, up, down (cube faces rendered at 90.5° so edges overlap)
 const TAN_HALF = Math.tan(45.25 * Math.PI / 180);
 const NATIVE_PPD = 4096 / (2 * TAN_HALF) * Math.PI / 180;   // source pixels per degree at face centre ≈ 35.4
@@ -246,14 +252,33 @@ const TIERS = [
 ];
 const T_BY_ID = Object.fromEntries(TIERS.map((t,i)=>[t.id,i]));
 /* "Look here" targets: yaw = compass bearing, pitch up +, fov = horizontal fov (deg) of the full window */
-const TARGETS = [
+const QS = new URLSearchParams(location.search);
+const SCENE = QS.get('scene') === 'nyc' ? 'nyc' : 'gwb';
+const SCENES = {
+  gwb: { base:'img/', k:'Cyclomedia · Cyclorama 100MP', sub:'George Washington Bridge, upper level · I-95 into Manhattan · captured Oct 2024',
+         view:{ yaw:103, pitch:3, fov:78 }, lh:12,
+         lhNote:'Highway guide-sign lettering is typically 10–20 in.',
+         targets: [
   { t:'Overhead gantry: the fine print', d:'The orange “Clearance” tag on the exit sign. Compare the digits at 8MP with the 100MP original.', yaw:95.3, pitch:6.5, fov:18, mode:'quad' },
-  { t:'Roadside sign, mid-range', d:'“No Trucks Right Lane”. Crisp at 100MP, readable at 40MP, soft at 16MP, barely legible at 8MP.', yaw:108.9, pitch:1.3, fov:10, mode:'quad' },
+  { t:'Roadside sign, mid-range', d:'“No Trucks Right Lane”. Crisp at 100MP, readable at 40MP, soft at 16MP, barely legible at 8MP.', yaw:108.9, pitch:1.3, fov:10, mode:'quad', m:'≈ 80 ft away (estimated from its apparent size) · sign assumed 30 in tall' },
   { t:'Distant overhead signs', d:'Two exit panels far down the deck. At 100MP and 40MP the panel layout and text lines are still visible; at 16MP they soften, and at 8MP they smear into green smudges.', yaw:103.4, pitch:-0.2, fov:10, mode:'quad' },
   { t:'A tower across the valley', d:'Count the windows and floor lines on a distant building. Clear at 100MP and 40MP, soft at 16MP, and mostly gone at 8MP.', yaw:101.4, pitch:1.4, fov:9, mode:'quad' },
   { t:'Cable and steel condition', d:'Cable strands, steel members and surface texture: the kind of detail asset-condition models depend on. Defined at 100MP and 40MP, softer at 16MP, mushy at 8MP.', yaw:114.5, pitch:8, fov:14, mode:'quad' },
   { t:'Full view: 100MP vs 8MP', d:'Slide the divider across the whole scene, then zoom anywhere.', yaw:103, pitch:3, fov:40, mode:'split', a:0, b:3 },
-];
+] },
+  nyc: { base:'img/nyc/', k:'Cyclomedia · Cyclorama 100MP', sub:'Church St at Fulton St, by the Oculus · Lower Manhattan · captured Sep 2024',
+         view:{ yaw:26, pitch:2, fov:78 }, lh:6,
+         lhNote:'Street-name and regulatory sign lettering is typically 4–8 in.',
+         targets: [
+    { t:'Walk signal and one-way sign', d:'At this range the walking figure is clear on every tier. Distance is what separates them, as the next views show.', yaw:48.4, pitch:1.5, fov:10, mode:'quad', m:'≈ 55 ft away (from camera height and viewing angle) · ONE WAY sign assumed 36×12 in' },
+    { t:'Is the “Don’t Walk” lamp healthy?', d:'The raised hand reads on every tier, but only 100MP and 40MP resolve the individual LEDs, which is how a dead or dim lamp gets spotted.', yaw:285, pitch:5, fov:8, mode:'quad', m:'≈ 60 ft away (from camera height and viewing angle)' },
+    { t:'Crosswalk paint and pavement', d:'The crack network in the worn paint is sharp at 100MP and 40MP, fading at 16MP and mostly lost at 8MP: the detail a condition survey needs.', yaw:90, pitch:-30, fov:20, mode:'quad', m:'≈ 12 ft away (from camera height and viewing angle)' },
+    { t:'Taxi roof light and phone number', d:'Fine print on a vehicle ahead. The roof-light number and trunk phone number are sharp at 100MP and 40MP, softer at 16MP, and the roof number breaks down at 8MP.', yaw:27.3, pitch:-5.8, fov:8, mode:'quad', m:'≈ 34 ft away (from camera height and viewing angle)' },
+    { t:'The far intersection', d:'The lettering on the truck, the ambulance and the cross-street signals hold up at 100MP and 40MP. At 16MP and 8MP the lettering is gone and the signals blur.', yaw:26, pitch:2, fov:14, mode:'quad', m:'≈ 200 ft away (estimated from the truck’s width, assumed ≈ 8 ft)' },
+    { t:'Full view: 100MP vs 8MP', d:'Slide the divider across the whole scene, then zoom anywhere.', yaw:26, pitch:2, fov:60, mode:'split', a:0, b:3 },
+  ] },
+};
+const SC = SCENES[SCENE], BASE = SC.base, TARGETS = SC.targets;
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
 
 /* ---------------------------------------------------------------- state */
@@ -262,7 +287,7 @@ const S = {
   mode: ['single','split','quad'].includes(q.get('mode')) ? q.get('mode') : 'single',
   a: T_BY_ID[q.get('a')] ?? 0,
   b: T_BY_ID[q.get('b')] ?? 3,
-  yaw: +(q.get('yaw') ?? 103), pitch: +(q.get('pitch') ?? 3), fov: +(q.get('fov') ?? 78),
+  yaw: +(q.get('yaw') ?? SC.view.yaw), pitch: +(q.get('pitch') ?? SC.view.pitch), fov: +(q.get('fov') ?? SC.view.fov),
   split: 0.5, pix: q.get('pix') === '1', vy: 0, vp: 0, vz: 0,
   tour: -1,
 };
@@ -529,7 +554,9 @@ function calcReach() {
 $('#lh').oninput = $('#mp').oninput = calcReach;
 
 /* tour cards */
-$('#cards').innerHTML = TARGETS.map((t, i) => `<button class="card" data-i="${i}" title="${t.t}"><b><em>${i + 1}</em><span class="tt">${t.t}</span></b><p>${t.d}</p></button>`).join('');
+$('#cards').innerHTML = TARGETS.map((t, i) => `<button class="card" data-i="${i}" title="${t.t}"><b><em>${i + 1}</em><span class="tt">${t.t}</span></b><p>${t.d}${t.m ? `<span class="meta">${t.m}</span>` : ''}</p></button>`).join('');
+$('#rid').textContent = SCENE === 'nyc' ? 'W0B16X7N' : 'W0BB55GQ'; $('#lhNote').textContent = SC.lhNote; $('#bk').textContent = SC.k; $('#bsub').textContent = SC.sub; $('#lh').value = SC.lh;
+for (const b of document.querySelectorAll('#scenes button')) { b.classList.toggle('on', b.dataset.s === SCENE); b.onclick = () => { if (b.dataset.s === SCENE) return; const u = new URLSearchParams(); u.set('scene', b.dataset.s); if (S.mode !== 'single') u.set('mode', S.mode); location.search = u.toString(); }; }
 $('#cards').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (!c) return; const i = +c.dataset.i, t = TARGETS[i]; S.tour = i;
   for (const x of document.querySelectorAll('.card')) x.classList.toggle('on', x === c);
