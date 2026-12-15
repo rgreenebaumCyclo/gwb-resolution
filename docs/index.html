@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Not all images are made equal — Cyclomedia</title>
-<meta name="description" content="Pan and zoom a 100MP street-level panorama of the George Washington Bridge, then watch what 40MP, GoPro-class and phone-class capture can no longer resolve.">
+<meta name="description" content="Pan and zoom a 100MP street-level panorama of the George Washington Bridge, then watch what is lost when the same view is resampled to 40MP, 16MP and 8MP equivalents.">
 <style>
 :root{
   --bg:#07090d; --ink:#eef2f7; --dim:#9aa6b6; --faint:#5b6677;
@@ -211,18 +211,18 @@ body.ui-min #tourToggle,body.ui-min #brand,body.ui-min #tour,body.ui-min #hud,bo
   <div class="box glass">
     <button class="x ib" id="mx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <h2>How this comparison works</h2>
-    <p>Everything you see is <b>one capture</b> — a single Cyclomedia 100MP Cyclorama, rendered through the Cyclomedia Panorama Rendering API. The other three tiers are that same image reduced to the pixel count a different class of camera would give over the same 360° view, then shown at the same size as the original.</p>
+    <p>Everything you see is <b>one capture</b> — a single Cyclomedia 100MP Cyclorama, rendered through the Cyclomedia Panorama Rendering API. The other three tiers are <b>not separate captures</b>: they are that same image <b>resampled down</b> to 40, 16 and 8 megapixels of full-360° resolution, then shown at the same size as the original. They illustrate what less resolution means; they are not photos from other cameras.</p>
     <table>
-      <tr><th>Tier</th><th>Equivalent pixels</th><th>Detail vs 100MP</th></tr>
-      <tr><td>Cyclomedia</td><td>100 MP</td><td>100%</td></tr>
-      <tr><td>40MP survey camera</td><td>40 MP</td><td>63%</td></tr>
-      <tr><td>GoPro-class (5.3K video)</td><td>~16 MP</td><td>40%</td></tr>
-      <tr><td>Phone-class (4K video)</td><td>~8 MP</td><td>28%</td></tr>
+      <tr><th>Tier</th><th>360° pixels</th><th>Linear detail vs 100MP</th></tr>
+      <tr><td>Cyclomedia 100MP (original)</td><td>100 MP</td><td>100%</td></tr>
+      <tr><td>40MP equivalent</td><td>40 MP</td><td>63%</td></tr>
+      <tr><td>16MP equivalent</td><td>16 MP</td><td>40%</td></tr>
+      <tr><td>8MP equivalent</td><td>8 MP</td><td>28%</td></tr>
     </table>
-    <p><b>Why it's a fair-to-generous comparison:</b></p>
+    <p><b>How to read it:</b></p>
     <ul>
-      <li>Only <i>resolution</i> is changed. Real action cameras and phones also add more noise, rolling-shutter and motion blur, and heavier compression — and cover a narrower slice of the scene, so more passes are needed.</li>
-      <li>Pixel counts are scaled to equal 360° coverage. A forward camera that crops a narrow field can look sharper per degree than shown here, but then sees only part of the road.</li>
+      <li>Only <i>resolution</i> is changed. No noise, motion blur, lens softness or video compression is added, so real low-end captures would typically look worse than the lower tiers shown here.</li>
+      <li><b>All tiers cover the full 360°.</b> 16MP and 8MP are roughly what 5.3K and 4K video frames contain, but those cameras spread their pixels over a narrow forward view, so aimed straight at one sign they would put more pixels on it than these 360° equivalents do (at the cost of seeing only a slice of the scene, so more passes are needed). This comparison is about pixel density across a full 360° capture, not a test of specific products.</li>
     </ul>
     <p><b>Why it matters for AI:</b> detectors and OCR need a minimum number of pixels on the object. Detail that was never captured can't be recovered by a model later — higher resolution pushes the readable distance out and lets finer attributes (sign text, lane-marking condition, pavement cracking, asset tags) be extracted from the same pass.</p>
     <p style="color:var(--faint);font-size:12px">Imagery © Cyclomedia. Source: Panorama Rendering API, recording W0BB55GQ. Tier pixel sizes: 4096 → 2591 → 1638 → 1159 px per cube face.</p>
@@ -239,20 +239,20 @@ const FACES = ['f0','f1','f2','f3','up','dn'];       // yaw 0/90/180/270, up, do
 const TAN_HALF = Math.tan(45.25 * Math.PI / 180);
 const NATIVE_PPD = 4096 / (2 * TAN_HALF) * Math.PI / 180;   // source pixels per degree at face centre ≈ 35.4
 const TIERS = [
-  { id:'t100', name:'Cyclomedia',          short:'100MP',  mp:100, N:4096, spec:'Cyclorama' },
-  { id:'t40',  name:'40MP survey camera',  short:'40MP',   mp:40,  N:2591, spec:'' },
-  { id:'tgo',  name:'GoPro-class',         short:'GoPro',  mp:16,  N:1638, spec:'5.3K video' },
-  { id:'tph',  name:'Phone-class',         short:'Phone',  mp:8,   N:1159, spec:'4K video' },
+  { id:'t100', name:'Cyclomedia 100MP',    short:'100MP',  mp:100, N:4096, spec:'original' },
+  { id:'t40',  name:'40MP equivalent',     short:'40MP',   mp:40,  N:2591, spec:'resampled' },
+  { id:'tgo',  name:'16MP equivalent',     short:'16MP',   mp:16,  N:1638, spec:'resampled' },
+  { id:'tph',  name:'8MP equivalent',      short:'8MP',    mp:8,   N:1159, spec:'resampled' },
 ];
 const T_BY_ID = Object.fromEntries(TIERS.map((t,i)=>[t.id,i]));
 /* "Look here" targets: yaw = compass bearing, pitch up +, fov = horizontal fov (deg) of the full window */
 const TARGETS = [
-  { t:'Overhead gantry: the fine print', d:'The orange “Clearance” tag on the exit sign. Compare the digits on the Phone tier with the 100MP original.', yaw:95.3, pitch:6.5, fov:18, mode:'quad' },
-  { t:'Roadside sign, mid-range', d:'“No Trucks Right Lane”. Sharp at 100MP and 40MP; soft on GoPro-class; gone on phone-class.', yaw:108.9, pitch:1.3, fov:10, mode:'quad' },
-  { t:'Distant overhead signs', d:'Two exit panels far down the deck. 100MP still shows panel layout, shield and text lines; the lower tiers show green blobs.', yaw:103.4, pitch:-0.2, fov:10, mode:'quad' },
-  { t:'A tower across the valley', d:'Count the windows and floor lines on a distant building. Fine detail is the first thing lost with distance.', yaw:101.4, pitch:1.4, fov:9, mode:'quad' },
-  { t:'Cable and steel condition', d:'Strand definition, bolt heads, paint and surface texture: the detail asset-condition models depend on.', yaw:114.5, pitch:8, fov:14, mode:'quad' },
-  { t:'Full view: 100MP vs phone', d:'Slide the divider across the whole scene, then zoom anywhere.', yaw:103, pitch:3, fov:40, mode:'split', a:0, b:3 },
+  { t:'Overhead gantry: the fine print', d:'The orange “Clearance” tag on the exit sign. Compare the digits at 8MP with the 100MP original.', yaw:95.3, pitch:6.5, fov:18, mode:'quad' },
+  { t:'Roadside sign, mid-range', d:'“No Trucks Right Lane”. Crisp at 100MP, readable at 40MP, soft at 16MP, barely legible at 8MP.', yaw:108.9, pitch:1.3, fov:10, mode:'quad' },
+  { t:'Distant overhead signs', d:'Two exit panels far down the deck. At 100MP and 40MP the panel layout and text lines are still visible; at 16MP they soften, and at 8MP they smear into green smudges.', yaw:103.4, pitch:-0.2, fov:10, mode:'quad' },
+  { t:'A tower across the valley', d:'Count the windows and floor lines on a distant building. Clear at 100MP and 40MP, soft at 16MP, and mostly gone at 8MP.', yaw:101.4, pitch:1.4, fov:9, mode:'quad' },
+  { t:'Cable and steel condition', d:'Cable strands, steel members and surface texture: the kind of detail asset-condition models depend on. Defined at 100MP and 40MP, softer at 16MP, mushy at 8MP.', yaw:114.5, pitch:8, fov:14, mode:'quad' },
+  { t:'Full view: 100MP vs 8MP', d:'Slide the divider across the whole scene, then zoom anywhere.', yaw:103, pitch:3, fov:40, mode:'split', a:0, b:3 },
 ];
 const IS_TOUCH = matchMedia('(pointer:coarse)').matches;
 
